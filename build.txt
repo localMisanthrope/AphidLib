@@ -1,0 +1,5 @@
+displayName = Aphid
+author = localMisanthrope
+version = 0.1
+hideCode = false
+hideResources = false

@@ -1,0 +1,25 @@
+APHID
+=====
+An experimental ECF library designed for tModLoader.
+=====
+
+Aphid is designed to implement more data-oriented practices, allowing for a greater degree of modularity and cohesion. 
+Aphid enforces an Entity-Component-Framework (ECF) architecture similar to Unity's GameObject/MonoBehavior implementation.
+Aphid currently supports the primary forms of content (Items, NPCs, Tiles, etc.), as well as custom implementations for other potential entity types.
+
+[b]Content Stability Disclosure[/b]
+Aphid is designed to be compatibility safe; allowing mods that use it to work alongside mods that don't.
+With this in mind, Aphid is still in early development, and is subject to occasional bugs and errors.
+Aphid is not to be held responsible for misuse or unintended consequences of said misuse.
+Note this is an API mod, not a content mod. It does not add content of its own (outside of optional test content).
+
+For Players
+- If you need support with Aphid related issues, please visit our Discord and open a ticket. The server will not handle issues unrelated to Aphid.
+
+For Developers
+- If you'd like to start developing with Aphid, please visit the GitHub Wiki for available documentation.
+
+For Contributors
+- If you'd like to support Aphid, please reach out over Discord or open a PR on the GitHub repository.
+
+Aphid utilizes the AGPL3.0 licensure. You can find a link to the license here.

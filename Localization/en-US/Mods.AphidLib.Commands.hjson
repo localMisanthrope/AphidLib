@@ -1,0 +1,6 @@
+Give: {
+	Self: Gave "{0} x {1} to self."
+	To: Gave "{0} x {1} to {2}."
+	Recipient: "Received {0} x {1} from {2}."
+	All: "{0} gave {1} x {2} to all."
+}
