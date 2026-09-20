@@ -2,7 +2,7 @@
 
 namespace AphidLib.Extensions;
 
-public static class PlayerExtensions
+internal static class PlayerExtensions
 {
     public static Player GetNearest(this Player player)
     {

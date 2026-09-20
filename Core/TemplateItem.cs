@@ -35,7 +35,7 @@ public sealed class TemplateItem(Prefab prefab) : ModItem
     }
 }
 
-public sealed class ItemTemplateLoader : TemplateManager<TemplateItem>
+public sealed class ItemTemplateManager : TemplateManager<TemplateItem>
 {
     public override string TypeName => "Item";
 
@@ -65,6 +65,9 @@ public sealed class ItemTemplateLoader : TemplateManager<TemplateItem>
     public override void LoadTemplates(Mod mod)
     {
         var list = PrefabLoader.GetPrefabs(mod, TypeName);
+
+        if (list is null)
+            return;
 
         foreach (var prefab in list)
             mod.AddContent(new TemplateItem(prefab));

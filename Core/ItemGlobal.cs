@@ -54,6 +54,12 @@ public abstract class ItemGlobal<T> : GlobalItem, IGlobalType, ILocalizedModType
         _data = instance;
     }
 
+    public void Disable()
+    {
+        _data = default;
+        Enabled = false;
+    }
+
     public sealed override void SaveData(Item item, TagCompound tag)
     {
         tag[nameof(_data)] = _data;

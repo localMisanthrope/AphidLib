@@ -5,8 +5,27 @@ using Terraria;
 
 namespace AphidLib.Extensions;
 
-public static class ItemExtensions
+internal static class ItemExtensions
 {
+    public static bool TrytGetInstance(this Item item, out Item? result)
+    {
+        result = null;
+
+        if (item.ModItem is not TemplateItem template)
+            return false;
+
+        if (!TemplateManagerContainer.TryGetInstance<TemplateItem>(out var instance))
+            return false;
+
+        if (instance is not ItemTemplateManager manager)
+            return false;
+
+        if (!manager.TryGetItemClone(template.TemplateType, out result))
+            return false;
+
+        return true;
+    }
+
     public static IGlobalType? GetGlobalByTypeName(this Item item, string typeName)
     {
         IGlobalType? instance = null;
@@ -79,6 +98,9 @@ public static class ItemExtensions
     public static void Remove<T>(this Item item)
         where T : struct
     {
-        
+        if (!item.TryGetGlobalItem(out ItemGlobal<T> result))
+            return;
+
+        result.Disable();
     }
 }

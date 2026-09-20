@@ -8,28 +8,19 @@ using Terraria.ModLoader;
 
 namespace AphidLib.Core;
 
-public record struct Prefab
+public readonly struct Prefab
 {
-    public string Name { get; set; }
+    public readonly string Name;
 
-    public string Type { get; set; }
+    public readonly string Type;
 
-    public string LocalizationPath { get; set; }
+    public readonly string LocalizationPath;
 
-    public string TexturePath { get; set; }
+    public readonly string TexturePath;
 
-    public JsonObject ComponentData { get; set; }
+    public readonly JsonObject ComponentData;
 
-    public Prefab()
-    {
-        Name = "";
-        Type = "";
-        LocalizationPath = "";
-        TexturePath = "";
-        ComponentData = [];
-    }
-
-    public Prefab(string name, string type, string localPath, string texturePath)
+    internal Prefab(string name, string type, string localPath, string texturePath)
     {
         Name = name;
         Type = type;
@@ -38,7 +29,7 @@ public record struct Prefab
         ComponentData = [];
     }
 
-    public Prefab(JsonObject data)
+    internal Prefab(JsonObject data)
     {
         Name = data.Qstr(nameof(Name));
         Type = data.Qstr(nameof(Type));
@@ -79,7 +70,7 @@ public sealed class PrefabLoader
                     break;
 
                 case JsonType.Array:
-                    var joiningList = ParseArray(val);
+                    var joiningList = ParseArray(val.Qa());
                     prefabList.AddRange(joiningList);
                     count += joiningList.Count;
                     break;
@@ -97,14 +88,18 @@ public sealed class PrefabLoader
         AphidLib.Instance?.Logger.Debug($"Successfully loaded prefabs from {mod.Name} ({count}); took {watch.Elapsed.TotalMilliseconds} ms");
     }
 
-    public static IEnumerable<Prefab> GetPrefabs(Mod mod, string typeName)
-        => registry[mod].Where(x => x.Type.Equals(typeName, StringComparison.InvariantCultureIgnoreCase));
-
-    public static List<Prefab> ParseArray(JsonObject data)
+    public static IEnumerable<Prefab>? GetPrefabs(Mod mod, string typeName)
     {
-        var arr = data.Qa();
+        if (!registry.TryGetValue(mod, out var list))
+            return null;
+
+        return list.Where(x => x.Type.Equals(typeName, StringComparison.InvariantCultureIgnoreCase));
+    }
+
+    public static List<Prefab> ParseArray(JsonArray data)
+    {
         var list = new List<Prefab>();
-        foreach (var item in arr)
+        foreach (var item in data)
         {
             var val = item.Qo();
             list.Add(new Prefab(val));
