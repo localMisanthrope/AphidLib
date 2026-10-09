@@ -1,6 +1,7 @@
 ﻿using AphidLib.Extensions;
 using AphidLib.Helpers;
 using Hjson;
+using System.Diagnostics;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -9,10 +10,8 @@ namespace AphidLib.Core;
 [Autoload(false)]
 public sealed class TemplateItem(Prefab prefab) : ModItem
 {
-    private uint _templateType;
-    public uint TemplateType => _templateType;
-
-    public override bool IsCloneable => true;
+    [CloneByReference]
+    public Prefab PrefabData => prefab;
 
     protected override bool CloneNewInstances => true;
 
@@ -22,54 +21,37 @@ public sealed class TemplateItem(Prefab prefab) : ModItem
 
     public override string Texture => ResourceHelpers.ResolveTexturePath(Mod, prefab.TexturePath);
 
-    public void InitInstance(uint type)
+    public void QuickInit(int stack = 1)
     {
-        _templateType = type;
-        var arr = prefab.ComponentData.Qa();
-        foreach (var component in arr)
+        Item.stack = stack;
+        foreach (var component in PrefabData.ComponentData)
         {
-            var componentData = component.Qo();
-            if (!Item.TryAdd(componentData))
+            var componentObject = component.Qo();
+            if (!Item.TryAdd(componentObject))
                 continue;
         }
     }
 }
 
-public sealed class ItemTemplateManager : TemplateManager<TemplateItem>
+public sealed class TemplateItemLoader
 {
-    public override string TypeName => "Item";
+    public static string typeName = "Item";
 
-    public override void RegisterInstances()
+    public static void LoadTemplates(Mod mod)
     {
-        var templateList = ModContent.GetContent<TemplateItem>();
-        foreach (var template in templateList)
-        {
-            uint count = instanceRegistry.Count;
-            var instance = (TemplateItem)template.NewInstance(template.Item);
-            instance.InitInstance(count);
-            instanceRegistry.Add(instance.TemplateType, instance);
-        }
-    }
-
-    public bool TryGetItemClone(uint type, out Item? result)
-    {
-        result = null;
-
-        if (TryGetInstance(type, out var instance))
-            return false;
-
-        result = instance!.Item.Clone();
-        return true;
-    }
-
-    public override void LoadTemplates(Mod mod)
-    {
-        var list = PrefabLoader.GetPrefabs(mod, TypeName);
-
+        var count = 0;
+        var watch = Stopwatch.StartNew();
+        var list = PrefabLoader.GetPrefabs(mod, typeName);
         if (list is null)
             return;
 
-        foreach (var prefab in list)
+         foreach (var prefab in list)
+        {
             mod.AddContent(new TemplateItem(prefab));
+            count++;
+        }
+
+        watch.Stop();
+        AphidLib.Instance?.Logger.Info($"Finished loading templates for {mod.Name} ({count}); took {watch.Elapsed.TotalMilliseconds} ms");
     }
 }

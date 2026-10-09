@@ -31,18 +31,13 @@ public class AphidLib : Mod
         }
 
         PrefabLoader.LoadPrefabs(self);
-        Instance!.Logger.Info("Finished loading prefabs.");
-
-        TemplateManagerContainer.LoadTemplates(self);
-        Instance!.Logger.Info("Finished registering templates.");
+        TemplateItemLoader.LoadTemplates(self);
 
         orig.Invoke(self);
     }
 
     public override void PostSetupContent()
     {
-        TemplateManagerContainer.LoadTemplateInstances();
-
         Logger.Info("Initialization processes complete.");
         Logger.Info("Thank you for using Aphid!");
         Logger.Info("If you'd like to support the Aphid Project, please provide feedback either on Discord or GitHub!");
@@ -50,6 +45,6 @@ public class AphidLib : Mod
 
     public override void Unload()
     {
-        TemplateManagerContainer.Unload();
+        PrefabLoader.Unload();
     }
 }

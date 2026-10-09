@@ -18,7 +18,7 @@ public readonly struct Prefab
 
     public readonly string TexturePath;
 
-    public readonly JsonObject ComponentData;
+    public readonly JsonArray ComponentData;
 
     internal Prefab(string name, string type, string localPath, string texturePath)
     {
@@ -35,7 +35,7 @@ public readonly struct Prefab
         Type = data.Qstr(nameof(Type));
         LocalizationPath = data.Qstr(nameof(LocalizationPath));
         TexturePath = data.Qstr(nameof(TexturePath));
-        ComponentData = data.Qo(nameof(ComponentData));
+        ComponentData = data.Qa(nameof(ComponentData));
     }
 }
 
@@ -61,11 +61,11 @@ public sealed class PrefabLoader
 
         foreach (var file in list)
         {
-            var val = HjsonValue.Parse(Encoding.UTF8.GetString(mod.GetFileBytes(file))).Qo();
+            var val = HjsonValue.Parse(Encoding.UTF8.GetString(mod.GetFileBytes(file)));
             switch (val.JsonType)
             {
                 case JsonType.Object:
-                    prefabList.Add(new Prefab(val));
+                    prefabList.Add(new Prefab(val.Qo()));
                     count++;
                     break;
 

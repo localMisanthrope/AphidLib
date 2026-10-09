@@ -1,4 +1,5 @@
-﻿using AphidLib.Extensions;
+﻿using AphidLib.Core;
+using AphidLib.Extensions;
 using Microsoft.Xna.Framework;
 using System;
 using System.Linq;
@@ -91,14 +92,9 @@ public class GiveCommand : ModCommand
             if (!ModContent.TryFind(modName, itemName, out ModItem result))
                 throw new UsageException(UsageExceptions[0].Format(args[1]));
 
-            if (!result.Item.TrytGetInstance(out var templateInstance))
-                item = new(result.Type, stack);
-
-            else
-            {
-                templateInstance!.stack = stack;
-                item = templateInstance!;
-            }
+            item = new(result.Type, stack);
+            if (item.ModItem is TemplateItem template)
+                template.QuickInit(stack);
         }
 
     RecipientArgument:

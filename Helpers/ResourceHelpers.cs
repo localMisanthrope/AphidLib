@@ -5,7 +5,7 @@ namespace AphidLib.Helpers;
 
 public class ResourceHelpers
 {
-    public const string PLACEHOLDER_PATH = "res/texture/placeholder";
+    public const string PLACEHOLDER_PATH = "AphidLib/res/texture/placeholder";
 
     public static Texture2D Placeholder => ModContent.Request<Texture2D>(PLACEHOLDER_PATH).Value;
 

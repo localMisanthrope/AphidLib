@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<!-- Import tModLoader mod properties -->
 	<Import Project="..\tModLoader.targets" />
@@ -8,12 +8,39 @@
 		<Nullable>enable</Nullable>
 		<ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>None</ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>
 	</PropertyGroup>
+	<ItemGroup>
+	  <AdditionalFiles Remove="Common\**" />
+	  <Compile Remove="Common\**" />
+	  <EmbeddedResource Remove="Common\**" />
+	  <None Remove="Common\**" />
+	</ItemGroup>
 
 	<!-- References -->
 	<ItemGroup>
 	  <Folder Include="Localization\en-US\" />
-	  <Folder Include="Common\" />
 	  <Folder Include="res\" />
 	</ItemGroup>
+
+	<Target Name="CopyOutputs" AfterTargets="Build">
+		<PropertyGroup>
+			<DestFolder>..\references</DestFolder>
+		</PropertyGroup>
+
+		<MakeDir Directories="$(DestFolder)" Condition="!Exists('$(DestFolder)')" />
+
+		<Copy SourceFiles="$(TargetDir)$(TargetName).dll"
+			  DestinationFolder="$(DestFolder)"
+			  SkipUnchangedFiles="false" />
+
+		<Copy SourceFiles="$(TargetDir)$(TargetName).pdb"
+			  DestinationFolder="$(DestFolder)"
+			  Condition="Exists('$(TargetDir)$(TargetName).pdb')"
+			  SkipUnchangedFiles="false" />
+
+		<Copy SourceFiles="$(TargetDir)$(TargetName).xml"
+			  DestinationFolder="$(DestFolder)"
+			  Condition="Exists('$(TargetDir)$(TargetName).xml')"
+			  SkipUnchangedFiles="false" />
+	</Target>
 
 </Project>

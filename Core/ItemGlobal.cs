@@ -21,11 +21,11 @@ public abstract class ItemGlobal<T> : GlobalItem, IGlobalType, ILocalizedModType
     private T _data;
     public T Data => _data;
 
-    public string TypeName => nameof(T);
+    public string TypeName => typeof(T).Name;
 
     public bool Enabled { get; set; }
 
-    public sealed override bool InstancePerEntity { get; } = true;
+    public sealed override bool InstancePerEntity => true;
 
     public void Set(T instance)
     {
@@ -35,7 +35,7 @@ public abstract class ItemGlobal<T> : GlobalItem, IGlobalType, ILocalizedModType
 
     public void Set(JsonObject data)
     {
-        if (TagSerializer.TryGetSerializer(typeof(T), out TagSerializer? result))
+        if (!TagSerializer.TryGetSerializer(typeof(T), out TagSerializer? result))
         {
             AphidLib.Instance!.Logger.Warn($"Failed to locate ComponentSerializer for type \"{typeof(T)}\"");
             return;
