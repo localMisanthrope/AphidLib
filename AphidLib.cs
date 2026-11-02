@@ -1,4 +1,5 @@
 using AphidLib.Core;
+using MonoMod.Cil;
 using System;
 using System.Linq;
 using System.Reflection;
@@ -13,16 +14,16 @@ public class AphidLib : Mod
     private delegate void orig_Load(Mod self);
 
     private static AphidLib? _instance;
-
     public static AphidLib? Instance => _instance ?? throw new NullReferenceException("Aphid instance has not yet been set.");
 
     public AphidLib() 
     {
         _instance = this;
         MonoModHooks.Add(typeof(Mod).GetMethod(nameof(Load), BindingFlags.Public | BindingFlags.Instance), On_Load);
+        MonoModHooks.Modify(typeof(ModContent).GetMethod("Load", BindingFlags.NonPublic | BindingFlags.Static), ModContentLoad_IL);
     }
 
-    private void On_Load(orig_Load orig, Mod self)
+    private void On_Load(orig_Load orig, Mod self) //Removing reflection (outside of the detour) was the best decision I ever made.
     {
         if (_ignoredMods.Contains(self.Name))
         {
@@ -31,20 +32,39 @@ public class AphidLib : Mod
         }
 
         PrefabLoader.LoadPrefabs(self);
-        TemplateItemLoader.LoadTemplates(self);
+
+        if (InstanceManagerLoader.Get(out TemplateItemManager? itemManager))
+            itemManager!.LoadTemplates(self);
 
         orig.Invoke(self);
     }
 
-    public override void PostSetupContent()
+    private void ModContentLoad_IL(ILContext context)
     {
-        Logger.Info("Initialization processes complete.");
-        Logger.Info("Thank you for using Aphid!");
-        Logger.Info("If you'd like to support the Aphid Project, please provide feedback either on Discord or GitHub!");
+        try
+        {
+            ILCursor cursor = new(context);
+
+            var methodInfo = typeof(LocalizationLoader).GetMethod("FinishSetup", BindingFlags.NonPublic | BindingFlags.Static);
+            if (methodInfo is null)
+                return;
+
+            cursor.GotoNext(MoveType.After, x => x.MatchCall(methodInfo));
+            cursor.EmitDelegate(() =>
+            {
+                if (InstanceManagerLoader.Get(out TemplateItemManager? result))
+                    result?.LoadItemInstances();
+            });
+        }
+        catch (Exception)
+        {
+            MonoModHooks.DumpIL(Instance, context);
+        }
     }
 
     public override void Unload()
     {
         PrefabLoader.Unload();
+        InstanceManagerLoader.Unload();
     }
 }

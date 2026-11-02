@@ -6,13 +6,6 @@ using Terraria.ModLoader.IO;
 
 namespace AphidLib.Core;
 
-public interface IGlobalType
-{
-    bool Enabled { get; }
-    string TypeName { get; }
-    void Set(JsonObject data);
-}
-
 public abstract class ItemGlobal<T> : GlobalItem, IGlobalType, ILocalizedModType
     where T : struct
 {
@@ -58,6 +51,16 @@ public abstract class ItemGlobal<T> : GlobalItem, IGlobalType, ILocalizedModType
     {
         _data = default;
         Enabled = false;
+    }
+
+    public override GlobalItem Clone(Item? from, Item to)
+    {
+        var clone = (ItemGlobal<T>)MemberwiseClone();
+        var other = from!.GetGlobalItem(this);
+        if (other.Enabled)
+            clone.Set(other.Data);
+
+        return clone;
     }
 
     public sealed override void SaveData(Item item, TagCompound tag)

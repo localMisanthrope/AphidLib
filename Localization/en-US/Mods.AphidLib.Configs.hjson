@@ -1,0 +1,8 @@
+AphidConfig: {
+	DisplayName: Aphid Config
+
+	DebugDisplays: {
+		Label: Debug Displays
+		Tooltip: ""
+	}
+}

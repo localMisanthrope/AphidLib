@@ -9,6 +9,7 @@ using Terraria.DataStructures;
 using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
+using Terraria.ModLoader.Config;
 
 namespace AphidLib.Commands;
 
@@ -92,9 +93,18 @@ public class GiveCommand : ModCommand
             if (!ModContent.TryFind(modName, itemName, out ModItem result))
                 throw new UsageException(UsageExceptions[0].Format(args[1]));
 
-            item = new(result.Type, stack);
-            if (item.ModItem is TemplateItem template)
-                template.QuickInit(stack);
+            if (result is TemplateItem)
+            { 
+                if (!InstanceManagerLoader.Get(out TemplateItemManager? itemManager))
+                    return;
+
+                var instanceResult = itemManager!.GetInstance($"{modName}/{itemName}");
+                if (instanceResult is null)
+                    return;
+
+                item = instanceResult;
+                item.stack = stack;
+            }
         }
 
     RecipientArgument:

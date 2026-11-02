@@ -4,29 +4,55 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Text;
+using Terraria.GameInput;
 using Terraria.ModLoader;
 
 namespace AphidLib.Core;
 
+//To-Do:
+//- Add variant support for vanilla items.
+
+/// <summary>
+/// The <see cref="Prefab"/> struct.
+/// <br/>
+/// Contains information relating to a template of a particular entity. (Item, NPC, etc.)
+/// </summary>
 public readonly struct Prefab
 {
+    /// <summary>The internal name of the Prefab.</summary>
     public readonly string Name;
 
+    /// <summary>
+    /// The Type this Prefab loads into.
+    /// <br/> Should match in casing to the specified type's TemplateLoader.
+    /// </summary>
     public readonly string Type;
 
+    /// <summary>
+    /// The base key for any relevant localization files.
+    /// <br/> Key should follow the format "EntityType.Category".
+    /// </summary>
     public readonly string LocalizationPath;
 
+    /// <summary>
+    /// The path to this entity's base texture.
+    /// <br/> Paths should follow the format "ModName/SomeDir/TextureName".
+    /// <br/> For Items, this texture is set to the <see cref="ModItem.Texture"/> property.
+    /// </summary>
     public readonly string TexturePath;
+
+    public readonly string[] Tags;
 
     public readonly JsonArray ComponentData;
 
-    internal Prefab(string name, string type, string localPath, string texturePath)
+    internal Prefab(string name, string type, string localPath, string texturePath, string[] tags, JsonArray componentData)
     {
         Name = name;
         Type = type;
         LocalizationPath = localPath;
         TexturePath = texturePath;
-        ComponentData = [];
+        Tags = tags;
+        ComponentData = componentData;
     }
 
     internal Prefab(JsonObject data)
@@ -35,6 +61,10 @@ public readonly struct Prefab
         Type = data.Qstr(nameof(Type));
         LocalizationPath = data.Qstr(nameof(LocalizationPath));
         TexturePath = data.Qstr(nameof(TexturePath));
+        var arr = data.Qa(nameof(Tags));
+        if (arr is not null)
+            Tags = arr.Count == 0 ? [] : [.. data.Qa(nameof(Tags)).Select(x => x.Qstr())];
+
         ComponentData = data.Qa(nameof(ComponentData));
     }
 }
@@ -43,7 +73,7 @@ public sealed class PrefabLoader
 {
     public const string PREFAB_EXTENSION = ".aphidprefab";
 
-    public static readonly Dictionary<Mod, List<Prefab>> registry = [];
+    private static readonly Dictionary<Mod, List<Prefab>> _registry = [];
 
     public static void LoadPrefabs(Mod mod)
     {
@@ -81,7 +111,7 @@ public sealed class PrefabLoader
             }
         }
 
-        if (!registry.TryAdd(mod, prefabList))
+        if (!_registry.TryAdd(mod, prefabList))
             return;
 
         watch.Stop();
@@ -90,7 +120,7 @@ public sealed class PrefabLoader
 
     public static IEnumerable<Prefab>? GetPrefabs(Mod mod, string typeName)
     {
-        if (!registry.TryGetValue(mod, out var list))
+        if (!_registry.TryGetValue(mod, out var list))
             return null;
 
         return list.Where(x => x.Type.Equals(typeName, StringComparison.InvariantCultureIgnoreCase));
@@ -108,5 +138,5 @@ public sealed class PrefabLoader
         return list;
     }
 
-    public static void Unload() => registry.Clear();
+    public static void Unload() => _registry.Clear();
 }

@@ -1,0 +1,105 @@
+﻿using AphidLib.Utils;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Terraria.ModLoader;
+
+namespace AphidLib.Core;
+
+public interface IManager
+{
+    string TemplateTypeName { get; }
+
+    Type InstanceType { get; }
+
+    void LoadTemplates(Mod mod);
+}
+
+public abstract class InstanceManager<T> : IManager, ILoadable
+    where T : notnull
+{
+    public uint Type;
+
+    /// <summary>
+    /// The name used to identify this item's template type. 
+    /// <br/> Primarily used so <see cref="Prefab"/>s can map and load their respective templates / instances.
+    /// </summary>
+    public virtual string TemplateTypeName => typeof(T).Name;
+
+    public Type InstanceType => typeof(T);
+
+    /// <summary>
+    /// The container for all the manager's registered instances of type <see cref="T"/>.
+    /// </summary>
+    public SparseSet<T> instances;
+
+    internal readonly Dictionary<string, uint> nameToID = [];
+
+    public uint Count => instances.Count;
+
+    public abstract bool AddInstance(T instance);
+
+    public abstract T? GetInstance(string name);
+
+    public abstract T? GetInstance(uint ID);
+
+    public abstract void LoadTemplates(Mod mod);
+
+    public virtual void Load(Mod mod)
+    {
+        Type = InstanceManagerLoader.Add(this);
+        instances = new(100);
+    }
+
+    public virtual void Unload()
+    {
+        nameToID.Clear();
+        instances.Clear();
+    }
+}
+
+public sealed class InstanceManagerLoader
+{
+    internal static readonly IDictionary<string, IManager> registry = new Dictionary<string, IManager>();
+
+    public static uint Count => (uint)registry.Count;
+
+    public static uint Add(IManager instance)
+    {
+        uint count = Count;
+        registry.Add(instance.TemplateTypeName, instance);
+        return count;
+    }
+
+    public static bool Get(string templateTypeName, out IManager? instance)
+        => registry.TryGetValue(templateTypeName, out instance);
+
+    public static bool Get(Type type, out IManager? result)
+    {
+        result = registry.FirstOrDefault(x => x.Value.InstanceType == type).Value;
+        return result != null;
+    }
+
+    public static bool Get<T>(out InstanceManager<T>? result)
+        where T : notnull
+    {
+        result = null;
+        if (!Get(typeof(T), out var manager) || manager is null)
+        {
+            return false;
+        }
+
+        result = (InstanceManager<T>)manager;
+        return true;
+    }
+
+    public static bool Get<T>(out T? result)
+        where T : IManager
+    {
+        result = (T)registry.FirstOrDefault(x => x.Value.GetType() == typeof(T)).Value;
+        return result != null;
+    }
+
+    public static void Unload()
+        => registry.Clear();
+}
