@@ -12,6 +12,8 @@ public interface IManager
 
     Type InstanceType { get; }
 
+    void LoadInstances();
+
     void LoadTemplates(Mod mod);
 }
 
@@ -43,6 +45,8 @@ public abstract class InstanceManager<T> : IManager, ILoadable
 
     public abstract T? GetInstance(uint ID);
 
+    public abstract void LoadInstances();
+
     public abstract void LoadTemplates(Mod mod);
 
     public virtual void Load(Mod mod)
@@ -60,23 +64,23 @@ public abstract class InstanceManager<T> : IManager, ILoadable
 
 public sealed class InstanceManagerLoader
 {
-    internal static readonly IDictionary<string, IManager> registry = new Dictionary<string, IManager>();
+    private static readonly IDictionary<string, IManager> _registry = new Dictionary<string, IManager>();
 
-    public static uint Count => (uint)registry.Count;
+    public static uint Count => (uint)_registry.Count;
 
     public static uint Add(IManager instance)
     {
         uint count = Count;
-        registry.Add(instance.TemplateTypeName, instance);
+        _registry.Add(instance.TemplateTypeName, instance);
         return count;
     }
 
     public static bool Get(string templateTypeName, out IManager? instance)
-        => registry.TryGetValue(templateTypeName, out instance);
+        => _registry.TryGetValue(templateTypeName, out instance);
 
     public static bool Get(Type type, out IManager? result)
     {
-        result = registry.FirstOrDefault(x => x.Value.InstanceType == type).Value;
+        result = _registry.FirstOrDefault(x => x.Value.InstanceType == type).Value;
         return result != null;
     }
 
@@ -96,10 +100,13 @@ public sealed class InstanceManagerLoader
     public static bool Get<T>(out T? result)
         where T : IManager
     {
-        result = (T)registry.FirstOrDefault(x => x.Value.GetType() == typeof(T)).Value;
+        result = (T)_registry.FirstOrDefault(x => x.Value.GetType() == typeof(T)).Value;
         return result != null;
     }
 
+    public static ICollection<IManager> GetValues()
+        => _registry.Values;
+
     public static void Unload()
-        => registry.Clear();
+        => _registry.Clear();
 }

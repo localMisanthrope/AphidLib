@@ -13,6 +13,7 @@ Aphid currently supports the primary forms of in-game content (Items, NPCs, Proj
 [b]Content Stability Disclosure[/b]
 Aphid is designed to be compatibility safe; mods that utilize it are expected to be compatible alongside mods that don't.
 With this in mind, Aphid is still in early development, and is subject to occasional bugs and errors.
+It makes multiple IL edits to various crucial functions. These are prone to breakage with IL conflicts (though, none are expected).
 Aphid is not to be held responsible for misuse or unintended consequences of said misuse.
 Note this is an API/Library mod, not a content mod. It does not add content of its own.
 

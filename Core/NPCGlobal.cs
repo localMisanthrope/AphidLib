@@ -1,0 +1,77 @@
+﻿using AphidLib.Utils;
+using Hjson;
+using Terraria;
+using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
+
+namespace AphidLib.Core;
+
+public abstract class NPCGlobal<T> : GlobalNPC, IGlobalType
+    where T : struct
+{
+    public virtual string LocalizationCategory => Name;
+
+    private T _data;
+    public T Data => _data;
+
+    public string TypeName => typeof(T).Name;
+
+    public bool Enabled { get; set; }
+
+    public sealed override bool InstancePerEntity => true;
+
+    public void Set(T instance)
+    {
+        _data = instance;
+        Enabled = true;
+    }
+
+    public void Set(JsonObject data)
+    {
+        if (!TagSerializer.TryGetSerializer(typeof(T), out TagSerializer? result))
+        {
+            AphidLib.Instance!.Logger.Warn($"Failed to locate ComponentSerializer for type \"{typeof(T)}\"");
+            return;
+        }
+
+        var serializer = (ComponentSerializer<T>)result!;
+        T instance = serializer.FromJsonObject(data);
+        _data = instance;
+        Enabled = true;
+    }
+
+    public void Modify(RefAction<T>? actor = null)
+    {
+        var instance = new T();
+        actor?.Invoke(ref instance);
+        _data = instance;
+    }
+
+    public void Disable()
+    {
+        _data = default;
+        Enabled = false;
+    }
+
+    public override GlobalNPC Clone(NPC? from, NPC to)
+    {
+        var clone = (NPCGlobal<T>)MemberwiseClone();
+        var other = from!.GetGlobalNPC(this);
+        if (other.Enabled)
+            clone.Set(other.Data);
+
+        return clone;
+    }
+
+    public sealed override void SaveData(NPC npc, TagCompound tag)
+    {
+        tag[nameof(_data)] = _data;
+        tag[nameof(Enabled)] = Enabled;
+    }
+
+    public sealed override void LoadData(NPC npc, TagCompound tag)
+    {
+        _data = tag.Get<T>(nameof(_data));
+        Enabled = tag.GetBool(nameof(Enabled));
+    }
+}

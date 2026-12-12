@@ -4,13 +4,12 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Text;
-using Terraria.GameInput;
 using Terraria.ModLoader;
 
 namespace AphidLib.Core;
 
 //To-Do:
-//- Add variant support for vanilla items.
+//- Add variant support for vanilla items (?).
 
 /// <summary>
 /// The <see cref="Prefab"/> struct.
@@ -22,35 +21,16 @@ public readonly struct Prefab
     /// <summary>The internal name of the Prefab.</summary>
     public readonly string Name;
 
-    /// <summary>
-    /// The Type this Prefab loads into.
-    /// <br/> Should match in casing to the specified type's TemplateLoader.
-    /// </summary>
-    public readonly string Type;
+    public readonly JsonObject Properties;
 
-    /// <summary>
-    /// The base key for any relevant localization files.
-    /// <br/> Key should follow the format "EntityType.Category".
-    /// </summary>
-    public readonly string LocalizationPath;
-
-    /// <summary>
-    /// The path to this entity's base texture.
-    /// <br/> Paths should follow the format "ModName/SomeDir/TextureName".
-    /// <br/> For Items, this texture is set to the <see cref="ModItem.Texture"/> property.
-    /// </summary>
-    public readonly string TexturePath;
-
-    public readonly string[] Tags;
+    public readonly string[]? Tags;
 
     public readonly JsonArray ComponentData;
 
-    internal Prefab(string name, string type, string localPath, string texturePath, string[] tags, JsonArray componentData)
+    internal Prefab(string name, JsonObject properties, string[] tags, JsonArray componentData)
     {
         Name = name;
-        Type = type;
-        LocalizationPath = localPath;
-        TexturePath = texturePath;
+        Properties = properties;
         Tags = tags;
         ComponentData = componentData;
     }
@@ -58,20 +38,15 @@ public readonly struct Prefab
     internal Prefab(JsonObject data)
     {
         Name = data.Qstr(nameof(Name));
-        Type = data.Qstr(nameof(Type));
-        LocalizationPath = data.Qstr(nameof(LocalizationPath));
-        TexturePath = data.Qstr(nameof(TexturePath));
-        var arr = data.Qa(nameof(Tags));
-        if (arr is not null)
-            Tags = arr.Count == 0 ? [] : [.. data.Qa(nameof(Tags)).Select(x => x.Qstr())];
-
+        Properties = data.Qo(nameof(Properties));
+        Tags = [.. data.Qa(nameof(Tags)).Select(x => x.Qstr())];
         ComponentData = data.Qa(nameof(ComponentData));
     }
 }
 
 public sealed class PrefabLoader
 {
-    public const string PREFAB_EXTENSION = ".aphidprefab";
+    public const string PREFAB_EXTENSION = ".apaf";
 
     private static readonly Dictionary<Mod, List<Prefab>> _registry = [];
 
@@ -95,7 +70,14 @@ public sealed class PrefabLoader
             switch (val.JsonType)
             {
                 case JsonType.Object:
-                    prefabList.Add(new Prefab(val.Qo()));
+                    var obj = new Prefab(val.Qo());
+                    if (obj.Properties.Qstr("Type") is null)
+                    {
+                        AphidLib.Instance?.Logger.Warn("Prefab type is missing.");
+                        break;
+                    }
+
+                    prefabList.Add(obj);
                     count++;
                     break;
 
@@ -123,7 +105,7 @@ public sealed class PrefabLoader
         if (!_registry.TryGetValue(mod, out var list))
             return null;
 
-        return list.Where(x => x.Type.Equals(typeName, StringComparison.InvariantCultureIgnoreCase));
+        return list.Where(x => x.Properties.Qstr("Type").Equals(typeName, StringComparison.InvariantCultureIgnoreCase));
     }
 
     public static List<Prefab> ParseArray(JsonArray data)
@@ -131,8 +113,14 @@ public sealed class PrefabLoader
         var list = new List<Prefab>();
         foreach (var item in data)
         {
-            var val = item.Qo();
-            list.Add(new Prefab(val));
+            var val = new Prefab(item.Qo());
+            if (val.Properties.Qstr("Type") is null)
+            {
+                AphidLib.Instance?.Logger.Warn("Prefab Type property not found.");
+                continue;
+            }
+
+            list.Add(val);
         }
 
         return list;

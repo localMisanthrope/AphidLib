@@ -12,19 +12,19 @@ namespace AphidLib.Core;
 public sealed class TemplateItem(Prefab prefab) : ModItem
 {
     [CloneByReference]
-    public Prefab PrefabData => prefab;
+    public Prefab Data => prefab;
 
     protected override bool CloneNewInstances => true;
 
-    public override string LocalizationCategory => prefab.LocalizationPath;
+    public override string LocalizationCategory => prefab.Properties.Qstr(nameof(LocalizationCategory));
 
     public override string Name => prefab.Name;
 
-    public override string Texture => ResourceHelpers.ResolveTexturePath(Mod, prefab.TexturePath);
+    public override string Texture => ResourceHelpers.ResolveTexturePath(Mod, prefab.Properties.Qstr(nameof(Texture)));
 
     public void QuickInit()
     {
-        foreach (var component in PrefabData.ComponentData)
+        foreach (var component in Data.ComponentData)
         {
             var componentObject = component.Qo();
             if (!Item.TryAdd(componentObject))
@@ -37,7 +37,7 @@ public sealed class TemplateItemManager : InstanceManager<Item>
 {
     public override string TemplateTypeName => "Item";
 
-    public void LoadItemInstances()
+    public override void LoadInstances()
     {
         foreach (var result in ModContent.GetContent<TemplateItem>())
         {
@@ -48,6 +48,8 @@ public sealed class TemplateItemManager : InstanceManager<Item>
             (item.ModItem as TemplateItem)!.QuickInit();
             AddInstance(item);
         }
+
+        //Add vanilla/modded modification compensation.
     }
 
     public override bool AddInstance(Item instance)
@@ -85,6 +87,8 @@ public sealed class TemplateItemManager : InstanceManager<Item>
 
         foreach (var prefab in list)
         {
+
+
             mod.AddContent(new TemplateItem(prefab));
             count++;
         }

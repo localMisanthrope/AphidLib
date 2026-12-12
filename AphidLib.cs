@@ -33,30 +33,29 @@ public class AphidLib : Mod
 
         PrefabLoader.LoadPrefabs(self);
 
-        if (InstanceManagerLoader.Get(out TemplateItemManager? itemManager))
-            itemManager!.LoadTemplates(self);
+        foreach (var manager in InstanceManagerLoader.GetValues())
+            manager?.LoadTemplates(self);
 
         orig.Invoke(self);
     }
 
-    private void ModContentLoad_IL(ILContext context)
+    private void ModContentLoad_IL(ILContext context) //IL here to load instances after all content is finalized.
     {
+        var methodInfo = typeof(LocalizationLoader).GetMethod("FinishSetup", BindingFlags.NonPublic | BindingFlags.Static);
+        if (methodInfo is null)
+            return;
+
         try
         {
             ILCursor cursor = new(context);
 
-            var methodInfo = typeof(LocalizationLoader).GetMethod("FinishSetup", BindingFlags.NonPublic | BindingFlags.Static);
-            if (methodInfo is null)
-                return;
-
             cursor.GotoNext(MoveType.After, x => x.MatchCall(methodInfo));
             cursor.EmitDelegate(() =>
             {
-                if (InstanceManagerLoader.Get(out TemplateItemManager? result))
-                    result?.LoadItemInstances();
+                foreach (var manager in InstanceManagerLoader.GetValues())
+                    manager?.LoadInstances();
             });
-        }
-        catch (Exception)
+        } catch (Exception)
         {
             MonoModHooks.DumpIL(Instance, context);
         }
