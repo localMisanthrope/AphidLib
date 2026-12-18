@@ -59,6 +59,9 @@ internal static class ItemExtensions
             return false;
         }
 
+        if (result!.Enabled)
+            return false;
+
         result!.Set(data);
         return true;
     }
@@ -73,6 +76,9 @@ internal static class ItemExtensions
     public static bool TryAdd<T>(this Item item, T instance)
         where T : struct
     {
+        if (item.Has<T>())
+            return false;
+
         if (!item.TryGetGlobalItem(out ItemGlobal<T> result))
         {
             AphidLib.Instance?.Logger.Debug($"Failed to locate ItemGlobal for component {typeof(T).Name}.");
@@ -102,6 +108,8 @@ internal static class ItemExtensions
         return false;
     }
 
+
+
     /// <summary>
     /// Checks if the Item has a particular component enabled.
     /// </summary>
@@ -126,6 +134,9 @@ internal static class ItemExtensions
     public static void Remove<T>(this Item item)
         where T : struct
     {
+        if (!item.Has<T>())
+            return;
+
         if (!item.TryGetGlobalItem(out ItemGlobal<T> result))
             return;
 

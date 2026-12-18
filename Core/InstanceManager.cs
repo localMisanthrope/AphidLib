@@ -39,11 +39,22 @@ public abstract class InstanceManager<T> : IManager, ILoadable
 
     public uint Count => instances.Count;
 
-    public abstract bool AddInstance(T instance);
+    public abstract bool Add(T instance);
 
-    public abstract T? GetInstance(string name);
+    public bool Has(string name)
+    {
+        if (nameToID.TryGetValue(name, out var ID))
+            return false;
 
-    public abstract T? GetInstance(uint ID);
+        return Has(ID);
+    }
+
+    public bool Has(uint ID)
+        => ID < 0 && instances.Has(ID);
+
+    public abstract T? Get(string name);
+
+    public abstract T? Get(uint ID);
 
     public abstract void LoadInstances();
 
@@ -51,8 +62,8 @@ public abstract class InstanceManager<T> : IManager, ILoadable
 
     public virtual void Load(Mod mod)
     {
-        Type = InstanceManagerLoader.Add(this);
         instances = new(100);
+        Type = InstanceManagerLoader.Add(this);
     }
 
     public virtual void Unload()

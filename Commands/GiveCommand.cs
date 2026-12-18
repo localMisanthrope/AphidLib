@@ -55,13 +55,13 @@ public class GiveCommand : ModCommand
         var plr = caller.Player;
 
         if (args.Length <= 0)
-            throw new UsageException(Mod.GetLocalization($"Commands.Common.NoArguments").Value);
+            throw new UsageException(Mod.GetLocalization("Commands.Common.NoArguments").Value);
 
         int stack = 1;
         if (args.Length >= 3)
         {
             if (!int.TryParse(args[2], out stack))
-                throw new UsageException(UsageExceptions[1].Format(args[2]));
+                throw new UsageException(UsageExceptions[0].Format(args[2]));
         }
 
         Item item = new();
@@ -69,112 +69,73 @@ public class GiveCommand : ModCommand
         if (int.TryParse(args[1], out int ID))
         {
             if (!ItemID.Search.ContainsId(ID))
-                throw new UsageException();
+                throw new UsageException(Mod.GetLocalization("Commands.Common.InvalidID").Value);
 
-            item = new(ID, stack);
-            goto RecipientArgument;
-        }
+            if (!InstanceManagerLoader.Get(out TemplateItemManager? manager))
+                return;
 
-        string[] split = args[1].Split([':', '/', '\\', ';']);
-        string modName = split[0];
-        string itemName = split[1];
-
-        if (modName == "Terraria")
-        {
-            if (!ItemID.Search.TryGetId(itemName, out ID))
-                throw new UsageException(UsageExceptions[0].Format(args[1]));
-
-            item = new(ID, stack);
+            if (manager!.Has((uint)ID))
+            {
+                item = manager.Get((uint)ID)!;
+                item.stack = stack;
+                goto RecipientArgument;
+            }
         }
 
         else
         {
-            if (!ModContent.TryFind(modName, itemName, out ModItem result))
-                throw new UsageException(UsageExceptions[0].Format(args[1]));
+            string[] split = args[1].Split([':', '/', '\\', ';']);
 
-            if (result is TemplateItem)
-            { 
-                if (!InstanceManagerLoader.Get(out TemplateItemManager? itemManager))
-                    return;
+            if (ModContent.TryFind<TemplateItem>(split[0], split[1], out _))
+            {
+                if (!InstanceManagerLoader.Get(out TemplateItemManager? manager))
+                    return; //Throw, as this would be a catastrophic failure.
 
-                var instanceResult = itemManager!.GetInstance($"{modName}/{itemName}");
-                if (instanceResult is null)
-                    return;
-
-                item = instanceResult;
+                item = manager!.Get(split[1])!;
                 item.stack = stack;
+                goto RecipientArgument;
             }
+
+            if (!ItemID.Search.TryGetId(split[0].Equals("Terraria", StringComparison.OrdinalIgnoreCase) ? split[1] : $"{split[0]}/{split[1]}", out ID))
+                throw new UsageException(Mod.GetLocalization("Commands.Common.InvalidType").Value);
         }
+
+        item = new(ID, stack);
 
     RecipientArgument:
+        Give(args[0], plr, item);
+    }
 
-        switch (args[0])
+    internal static void Give(string command, Player caller, Item item)
+    {
+        if (command == ALL)
         {
-            case SELF:
-                GiveSelf(plr, item);
-                break;
-            case NEAREST:
-                GiveNearest(plr, item);
-                break;
-            case RANDOM:
-                GiveRandom(plr, item);
-                break;
-            case ALL:
-                GiveAll(plr, item);
-                break;
-            default:
-                Player? recipient = Main.player.First(x => x.name.Equals(args[0], StringComparison.InvariantCulture)) ?? throw new UsageException(UsageExceptions[0].Format(args[0]));
-                GiveSpecific(plr, recipient, item);
-                break;
+            foreach (var player in Main.ActivePlayers)
+            {
+                player.QuickSpawnItem(new EntitySource_DebugCommand("GiveCommandAttempt"), item);
+                ChatHelper.SendChatMessageToClient(UseResponses[3].ToNetworkText(caller.name, item.Name, item.stack), Color.Gray, caller.whoAmI);
+            }
+
+            return;
         }
-    }
 
-    internal void GiveSelf(Player caller, Item item)
-    {
-        caller.QuickSpawnItem(new EntitySource_DebugCommand("GiveCommandAttempt"), item);
-
-        if (caller == Main.LocalPlayer)
-            Main.NewText(UseResponses[0].Format(item.Name, item.stack), Color.Gray);
-    }
-
-    internal void GiveNearest(Player caller, Item item)
-    {
-        var other = Main.netMode == NetmodeID.SinglePlayer ? caller : caller.GetNearest();
-        other.QuickSpawnItem(new EntitySource_DebugCommand("GiveCommandAttempt"), item);
-
-        if (caller == Main.LocalPlayer)
-            Main.NewText(UseResponses[2].Format(item.Name, item.stack, other.name));
-
-        ChatHelper.SendChatMessageToClient(UseResponses[1].ToNetworkText(item.Name, item.stack, caller.name), Color.Gray, caller.whoAmI);
-    }
-
-    internal void GiveRandom(Player caller, Item item)
-    {
-        var other = Main.netMode == NetmodeID.SinglePlayer ? caller : Main.rand.Next([..Main.player.Where(x => x.active && !x.dead)]);
-        other.QuickSpawnItem(new EntitySource_DebugCommand("GiveCommandAttempt"), item);
-
-        if (caller == Main.LocalPlayer)
-            Main.NewText(UseResponses[2].Format(item.Name, item.stack, other.name));
-
-        ChatHelper.SendChatMessageToClient(UseResponses[1].ToNetworkText(item.Name, item.stack, caller.name), Color.Gray, caller.whoAmI);
-    }
-
-    internal void GiveAll(Player caller, Item item)
-    {
-        foreach (var player in Main.ActivePlayers)
+        Player recipient = command switch
         {
-            player.QuickSpawnItem(new EntitySource_DebugCommand("GiveCommandAttempt"), item);
-            ChatHelper.SendChatMessageToClient(UseResponses[3].ToNetworkText(caller.name, item.Name, item.stack), Color.Gray, caller.whoAmI);
-        }
-    }
+            SELF => caller,
+            NEAREST => Main.netMode == NetmodeID.SinglePlayer ? caller : caller.GetNearest(),
+            RANDOM => Main.netMode == NetmodeID.SinglePlayer ? caller : Main.rand.Next([.. Main.ActivePlayers]),
+            _ => Main.player.First(x => x.name.Equals(command, StringComparison.InvariantCulture)) ?? throw new UsageException(UsageExceptions[2].Format(command))
+        };
 
-    internal void GiveSpecific(Player caller, Player recipient, Item item)
-    {
+        if (recipient is null || recipient.dead || !recipient.active)
+            return;
+
         recipient.QuickSpawnItem(new EntitySource_DebugCommand("GiveCommandAttempt"), item);
 
         if (caller == Main.LocalPlayer)
-            Main.NewText(UseResponses[2].Format(item.Name, item.stack, recipient.name));
+            Main.NewText(command == SELF ? UseResponses[0].Format(item.Name, item.stack) : UseResponses[2].Format(item.Name, item.stack, recipient.name));
 
-        ChatHelper.SendChatMessageToClient(UseResponses[1].ToNetworkText(item.Name, item.stack, caller.name), Color.Gray, caller.whoAmI);
+        if (command != SELF)
+            ChatHelper.SendChatMessageToClient(UseResponses[1].ToNetworkText(item.Name, item.stack, caller.name), Color.Gray, caller.whoAmI);
     }
 }

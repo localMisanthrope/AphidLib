@@ -1,6 +1,7 @@
 ﻿using AphidLib.Extensions;
 using AphidLib.Helpers;
 using Hjson;
+using System.Collections.Generic;
 using System.Diagnostics;
 using Terraria;
 using Terraria.ID;
@@ -22,13 +23,20 @@ public sealed class TemplateItem(Prefab prefab) : ModItem
 
     public override string Texture => ResourceHelpers.ResolveTexturePath(Mod, prefab.Properties.Qstr(nameof(Texture)));
 
-    public void QuickInit()
+    public override void SetDefaults()
     {
-        foreach (var component in Data.ComponentData)
+        if (prefab.ComponentData is null || prefab.ComponentData.Count <= 0)
+            return;
+
+        foreach (var val in prefab.ComponentData)
         {
-            var componentObject = component.Qo();
-            if (!Item.TryAdd(componentObject))
+            var result = val.Qo();
+            if (!Item.TryAdd(result))
+            {
                 continue;
+            }
+            
+            //Implement tag support.
         }
     }
 }
@@ -45,50 +53,45 @@ public sealed class TemplateItemManager : InstanceManager<Item>
                 continue;
 
             var item = new Item(ID);
-            (item.ModItem as TemplateItem)!.QuickInit();
-            AddInstance(item);
+            Add(item);
         }
-
-        //Add vanilla/modded modification compensation.
     }
 
-    public override bool AddInstance(Item instance)
+    public override bool Add(Item instance)
     {
-        uint next = Count;
-        nameToID.Add(ItemID.Search.GetName(instance.type), next);
+        uint ID = (uint)instance.type;
+        nameToID.Add(ItemID.Search.GetName(instance.type), ID);
 
-        if (!instances.Add(next, instance))
+        if (!instances.Add(ID, instance))
         {
-            AphidLib.Instance!.Logger.Warn($"Failed to add instance {instance} ID {next}; {next} already present in container ({instances.Get(next)})");
+            AphidLib.Instance!.Logger.Warn($"Failed to add instance {instance} ID {ID}; {ID} already present in container ({instances.Get(ID)})");
             return false;
         }
 
         return true;
     }
 
-    public override Item? GetInstance(uint ID)
+    public override Item? Get(uint ID)
         => instances.TryGet(ID, out var result) ? result.Clone() : null;
 
-    public override Item? GetInstance(string name)
+    public override Item? Get(string name)
     {
         if (!nameToID.TryGetValue(name, out var ID))
             return null;
 
-        return GetInstance(ID);
+        return Get(ID);
     }
 
     public override void LoadTemplates(Mod mod)
     {
         var count = 0;
         var watch = Stopwatch.StartNew();
-        var list = PrefabLoader.GetPrefabs(mod, TemplateTypeName);
+        var list = PrefabManager.GetPrefabs(mod, TemplateTypeName);
         if (list is null)
             return;
 
         foreach (var prefab in list)
         {
-
-
             mod.AddContent(new TemplateItem(prefab));
             count++;
         }

@@ -7,22 +7,16 @@ using Terraria.ModLoader;
 
 namespace AphidLib;
 
+//To-Do (Optionals):
+// - Allow for automatic selection of prefabs with Item spawning. (Maybe not needed?)
+
 public sealed class SpawningILSystem : ModSystem
 {
     public override void Load()
     {
-        IL_Item.NewItem_Inner += IL_NewItemComponentPatch;
         IL_NPC.NewNPC += IL_NewNPCComponentPatch;
 
         base.Load();
-    }
-
-    private void IL_NewItemComponentPatch(ILContext il)
-    {
-        ILCursor cursor = new(il);
-
-        //Shouldn't need to hijack the process for this?
-        //Inspect further before making edits, especially since Items support using instances.
     }
 
     private void IL_NewNPCComponentPatch(ILContext il) //Skips over Main.[availableNPCSlot] = new NPC(); and insititutes logic for component support direclty in tML.

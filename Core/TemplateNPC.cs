@@ -20,32 +20,51 @@ public sealed class TemplateNPC(Prefab prefab) : ModNPC
     public override string Name => prefab.Name;
 
     public override string Texture => ResourceHelpers.ResolveTexturePath(Mod, prefab.Properties.Qstr(nameof(Texture)));
+
+    public override void SetDefaults()
+    {
+        if (!AphidLib.IsLoading)
+        {
+            JsonArray? list = prefab.ComponentData;
+            if (list is null || list.Count <= 0)
+                return;
+
+            foreach (var value in list)
+            {
+                var result = value.Qo();
+                //TryAdd.
+
+                //Implement tag support.
+            }
+        }
+
+        base.SetDefaults();
+    }
 }
 
 public sealed class NPCTemplateManager : InstanceManager<NPC>
 {
     public override string TemplateTypeName => "NPC";
 
-    public override bool AddInstance(NPC instance)
+    public override bool Add(NPC instance)
     {
-        uint next = Count;
-        nameToID.Add(ItemID.Search.GetName(instance.type), next);
+        uint ID = (uint)instance.type;
+        nameToID.Add(ItemID.Search.GetName(instance.type), ID);
 
-        if (!instances.Add(next, instance))
+        if (!instances.Add(ID, instance))
         {
-            AphidLib.Instance!.Logger.Warn($"Failed to add instance {instance} ID {next}; {next} already present in container ({instances.Get(next)})");
+            AphidLib.Instance!.Logger.Warn($"Failed to add instance {instance} ID {ID}; {ID} already present in container ({instances.Get(ID)})");
             return false;
         }
-
         return true;
     }
 
-    public override NPC? GetInstance(string name)
+    public override NPC? Get(string name)
     {
         return null;
     }
 
-    public override NPC? GetInstance(uint ID)
+    public override NPC? Get(uint ID)
     {
         return null;
     }
@@ -61,31 +80,21 @@ public sealed class NPCTemplateManager : InstanceManager<NPC>
             npc.SetDefaults(ID);
 
 
-            AddInstance(npc);
+            Add(npc);
         }
-
-        //Compensate for vanilla/other modded here.
-
-
     }
 
     public override void LoadTemplates(Mod mod)
     {
         var count = 0;
         var watch = Stopwatch.StartNew();
-        var list = PrefabLoader.GetPrefabs(mod, TemplateTypeName);
+        var list = PrefabManager.GetPrefabs(mod, TemplateTypeName);
 
         if (list is null)
             return;
 
         foreach (var prefab in list)
         {
-            if (prefab.Properties.Qb("ModifiesExisting"))
-            {
-                //Add to list.
-                continue;
-            }
-
             mod.AddContent(new TemplateNPC(prefab));
             count++;
         }

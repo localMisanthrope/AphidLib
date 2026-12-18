@@ -16,9 +16,13 @@ public class AphidLib : Mod
     private static AphidLib? _instance;
     public static AphidLib? Instance => _instance ?? throw new NullReferenceException("Aphid instance has not yet been set.");
 
+    private static bool _isLoading;
+    public static bool IsLoading => _isLoading;
+
     public AphidLib() 
     {
         _instance = this;
+        _isLoading = true;
         MonoModHooks.Add(typeof(Mod).GetMethod(nameof(Load), BindingFlags.Public | BindingFlags.Instance), On_Load);
         MonoModHooks.Modify(typeof(ModContent).GetMethod("Load", BindingFlags.NonPublic | BindingFlags.Static), ModContentLoad_IL);
     }
@@ -31,7 +35,7 @@ public class AphidLib : Mod
             return;
         }
 
-        PrefabLoader.LoadPrefabs(self);
+        PrefabManager.LoadPrefabs(self);
 
         foreach (var manager in InstanceManagerLoader.GetValues())
             manager?.LoadTemplates(self);
@@ -52,8 +56,12 @@ public class AphidLib : Mod
             cursor.GotoNext(MoveType.After, x => x.MatchCall(methodInfo));
             cursor.EmitDelegate(() =>
             {
+                _isLoading = false;
+
                 foreach (var manager in InstanceManagerLoader.GetValues())
                     manager?.LoadInstances();
+
+                
             });
         } catch (Exception)
         {
@@ -63,7 +71,7 @@ public class AphidLib : Mod
 
     public override void Unload()
     {
-        PrefabLoader.Unload();
+        PrefabManager.Unload();
         InstanceManagerLoader.Unload();
     }
 }

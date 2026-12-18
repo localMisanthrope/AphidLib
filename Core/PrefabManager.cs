@@ -21,13 +21,22 @@ public readonly struct Prefab
     /// <summary>The internal name of the Prefab.</summary>
     public readonly string Name;
 
+    /// <summary>
+    /// The internal properties of this prefab. Consists of load-time data, such as texture pathing and how the entity should load.
+    /// </summary>
     public readonly JsonObject Properties;
 
+    /// <summary>
+    /// Identifying labels that allow this entity to be searchable in a group of shared tags.
+    /// </summary>
     public readonly string[]? Tags;
 
-    public readonly JsonArray ComponentData;
+    /// <summary>
+    /// All components that this entity consists of.
+    /// </summary>
+    public readonly JsonArray? ComponentData;
 
-    internal Prefab(string name, JsonObject properties, string[] tags, JsonArray componentData)
+    internal Prefab(string name, JsonObject properties, string[]? tags = null, JsonArray? componentData = null)
     {
         Name = name;
         Properties = properties;
@@ -40,21 +49,22 @@ public readonly struct Prefab
         Name = data.Qstr(nameof(Name));
         Properties = data.Qo(nameof(Properties));
         Tags = [.. data.Qa(nameof(Tags)).Select(x => x.Qstr())];
-        ComponentData = data.Qa(nameof(ComponentData));
+        ComponentData = data.Qa(nameof(ComponentData)) ?? null;
     }
 }
 
-public sealed class PrefabLoader
+public sealed class PrefabManager
 {
-    public const string PREFAB_EXTENSION = ".apaf";
+    internal const string PREFAB_EXTENSION = ".apaf";
 
     private static readonly Dictionary<Mod, List<Prefab>> _registry = [];
+    private static readonly Dictionary<string, List<Prefab>> _byTypeRegistry = [];
 
-    public static void LoadPrefabs(Mod mod)
+    internal static void LoadPrefabs(Mod mod)
     {
         var watch = Stopwatch.StartNew();
         int count = 0;
-        var list = mod.GetFileNames().Where(x => x.EndsWith(PREFAB_EXTENSION));
+        var list = mod.GetFileNames().Where(x => x.EndsWith(PREFAB_EXTENSION, StringComparison.OrdinalIgnoreCase));
 
         if (!list.Any())
         {
@@ -71,12 +81,16 @@ public sealed class PrefabLoader
             {
                 case JsonType.Object:
                     var obj = new Prefab(val.Qo());
-                    if (obj.Properties.Qstr("Type") is null)
+                    string? type = obj.Properties.Qstr("Type") ?? null;
+                    if (type is null)
                     {
                         AphidLib.Instance?.Logger.Warn("Prefab type is missing.");
                         break;
                     }
+                    if (!_byTypeRegistry.ContainsKey(type))
+                        _byTypeRegistry.Add(type, []);
 
+                    _byTypeRegistry[type].Add(obj);
                     prefabList.Add(obj);
                     count++;
                     break;
@@ -88,7 +102,7 @@ public sealed class PrefabLoader
                     break;
 
                 default:
-                    AphidLib.Instance?.Logger.Warn($"Prefab at \"{file}\" is an invalid type!");
+                    AphidLib.Instance?.Logger.Warn($"Prefab's JsonType at \"{file}\" is an invalid type!");
                     continue;
             }
         }
@@ -100,6 +114,25 @@ public sealed class PrefabLoader
         AphidLib.Instance?.Logger.Debug($"Successfully loaded prefabs from {mod.Name} ({count}); took {watch.Elapsed.TotalMilliseconds} ms");
     }
 
+    /// <summary>
+    /// Grabs a list of prefabs categorized by their type.
+    /// </summary>
+    /// <param name="typeName"></param>
+    /// <returns></returns>
+    public static IEnumerable<Prefab>? GetPrefabs(string typeName)
+    {
+        if (!_byTypeRegistry.TryGetValue(typeName, out var list))
+            return null;
+
+        return list;
+    }
+
+    /// <summary>
+    /// Grabs a list of prefabs categorized by their mod and type.
+    /// </summary>
+    /// <param name="mod"></param>
+    /// <param name="typeName"></param>
+    /// <returns></returns>
     public static IEnumerable<Prefab>? GetPrefabs(Mod mod, string typeName)
     {
         if (!_registry.TryGetValue(mod, out var list))
@@ -108,23 +141,31 @@ public sealed class PrefabLoader
         return list.Where(x => x.Properties.Qstr("Type").Equals(typeName, StringComparison.InvariantCultureIgnoreCase));
     }
 
-    public static List<Prefab> ParseArray(JsonArray data)
+    internal static List<Prefab> ParseArray(JsonArray data)
     {
         var list = new List<Prefab>();
         foreach (var item in data)
         {
             var val = new Prefab(item.Qo());
-            if (val.Properties.Qstr("Type") is null)
+            string? type = val.Properties.Qstr("Type") ?? null;
+            if (type is null)
             {
                 AphidLib.Instance?.Logger.Warn("Prefab Type property not found.");
                 continue;
             }
+            if (!_byTypeRegistry.ContainsKey(type))
+                _byTypeRegistry.Add(type, []);
 
+            _byTypeRegistry[type].Add(val);
             list.Add(val);
         }
 
         return list;
     }
 
-    public static void Unload() => _registry.Clear();
+    internal static void Unload()
+    {
+        _registry.Clear();
+        _byTypeRegistry.Clear();
+    }
 }

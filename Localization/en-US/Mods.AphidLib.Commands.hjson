@@ -1,4 +1,8 @@
-Common.NoArguments: Command has no arguments.
+Common: {
+	NoArguments: No type arguments present.
+	InvalidID: Type ID {0} is invalid or doesn't exist.
+	InvalidName: Source and/or Type Name \"{0}\" is unknown or invalid; ensure entry is spelled correctly and in the correct format (ex. Terraria:Torch).
+}
 
 Give: {
 	Self: Gave {0} x {1} to self.
@@ -7,7 +11,6 @@ Give: {
 	All: "{0} gave {1} x {2} to all."
 
 	UsageErrors: {
-		UnknownTypeOrMod: Source or Type {0} is unknown; ensure entry is spelled correctly and in the correct format (ex. Terraria:Torch).
 		InvalidStack: Entry {0} is not an integer value.
 		InvalidTarget: Failed to locate target {0} in the world.
 	}
