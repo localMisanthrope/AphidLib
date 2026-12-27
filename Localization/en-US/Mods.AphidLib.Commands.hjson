@@ -13,5 +13,6 @@ Give: {
 	UsageErrors: {
 		InvalidStack: Entry {0} is not an integer value.
 		InvalidTarget: Failed to locate target {0} in the world.
+		UnknownTypeOrMod: Mod or type {0} is invalid.
 	}
 }

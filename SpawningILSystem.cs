@@ -25,20 +25,19 @@ public sealed class SpawningILSystem : ModSystem
 
         try
         {
-            cursor.GotoNext(MoveType.Before, x => x.MatchNewobj<NPC>());
+            cursor.GotoNext(MoveType.After, x => x.MatchNewobj<NPC>());
             cursor.EmitLdarg3(); //Type parameter argument.
-            cursor.EmitDelegate(static (NPC npc, int Type) =>
+            cursor.EmitDelegate((NPC npc, int Type) =>
             {
                 npc = new NPC();
-                if (ItemID.Search.TryGetName(Type, out var name) && InstanceManagerLoader.Get(out NPCTemplateManager? manager))
+                if (ItemID.Search.ContainsId(Type) && InstanceManagerLoader.Get(out NPCTemplateManager? manager))
                 {
-                    var result = manager?.GetInstance(name);
+                    var result = manager?.Get((uint)Type);
                     if (result is not null)
                         npc = result;
                 }
                 return npc;
             });
-
         } catch (Exception)
         {
             MonoModHooks.DumpIL(Mod, il);

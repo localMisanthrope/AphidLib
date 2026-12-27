@@ -3,6 +3,7 @@ using AphidLib.Helpers;
 using Hjson;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -25,18 +26,19 @@ public sealed class TemplateItem(Prefab prefab) : ModItem
 
     public override void SetDefaults()
     {
-        if (prefab.ComponentData is null || prefab.ComponentData.Count <= 0)
-            return;
-
-        foreach (var val in prefab.ComponentData)
+        if (!AphidLib.IsLoading)
         {
-            var result = val.Qo();
-            if (!Item.TryAdd(result))
-            {
-                continue;
-            }
-            
-            //Implement tag support.
+            if (prefab.Tags is null || prefab.Tags.Length == 0)
+                goto ComponentInstancing;
+
+        ComponentInstancing:
+            JsonArray? arr = prefab.ComponentData;
+            if (arr is null || arr.Count <= 0)
+                return;
+
+            foreach (var val in arr)
+                if (!Item.TryAdd(val.Qo()))
+                    continue;
         }
     }
 }

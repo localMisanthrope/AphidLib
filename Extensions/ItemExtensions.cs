@@ -14,7 +14,7 @@ internal static class ItemExtensions
     /// <param name="item"></param>
     /// <param name="typeName"></param>
     /// <returns></returns>
-    public static IGlobalType? GetGlobalByTypeName(this Item item, string typeName)
+    public static IGlobalType? GetGlobal(this Item item, string typeName)
     {
         IGlobalType? instance = null;
         var list = item!.Globals;
@@ -33,10 +33,10 @@ internal static class ItemExtensions
         return instance;
     }
 
-    public static bool TryGetGlobalByTypeName(this Item item, string typeName, out IGlobalType? instance)
+    public static bool TryGetGlobal(this Item item, string typeName, out IGlobalType? instance)
     {
         instance = null;
-        var result = item.GetGlobalByTypeName(typeName);
+        var result = item.GetGlobal(typeName);
         if (result is null)
             return false;
 
@@ -53,7 +53,7 @@ internal static class ItemExtensions
     /// <returns></returns>
     public static bool TryAdd(this Item item, JsonObject data)
     {
-        if (!item.TryGetGlobalByTypeName(data["Name"], out var result))
+        if (!item.TryGetGlobal(data["Name"], out var result))
         {
             AphidLib.Instance?.Logger.Debug($"Failed to locate ItemGlobal for component {data["Name"]}.");
             return false;
@@ -107,8 +107,6 @@ internal static class ItemExtensions
         instance = result.Data;
         return false;
     }
-
-
 
     /// <summary>
     /// Checks if the Item has a particular component enabled.

@@ -42,7 +42,7 @@ public abstract class NPCGlobal<T> : GlobalNPC, IGlobalType
 
     public void Modify(RefAction<T>? actor = null)
     {
-        var instance = new T();
+        var instance = _data;
         actor?.Invoke(ref instance);
         _data = instance;
     }

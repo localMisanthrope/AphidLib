@@ -1,5 +1,6 @@
 ﻿using AphidLib.Utils;
 using Hjson;
+using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
@@ -18,7 +19,7 @@ public abstract class ItemGlobal<T> : GlobalItem, IGlobalType, ILocalizedModType
 
     public bool Enabled { get; set; }
 
-    public sealed override bool InstancePerEntity => true;
+    public sealed override bool InstancePerEntity { get; } = true;
 
     public void Set(T instance)
     {
@@ -42,7 +43,7 @@ public abstract class ItemGlobal<T> : GlobalItem, IGlobalType, ILocalizedModType
 
     public void Modify(RefAction<T>? actor = null)
     {
-        var instance = new T();
+        var instance = _data;
         actor?.Invoke(ref instance);
         _data = instance;
     }
@@ -65,13 +66,13 @@ public abstract class ItemGlobal<T> : GlobalItem, IGlobalType, ILocalizedModType
 
     public sealed override void SaveData(Item item, TagCompound tag)
     {
-        tag[nameof(_data)] = _data;
         tag[nameof(Enabled)] = Enabled;
+        tag[nameof(_data)] = _data;
     }
 
     public sealed override void LoadData(Item item, TagCompound tag)
     {
-        _data = tag.Get<T>(nameof(_data));
         Enabled = tag.GetBool(nameof(Enabled));
+        _data = tag.Get<T>(nameof(_data));
     }
 }

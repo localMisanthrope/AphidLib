@@ -1,4 +1,5 @@
-﻿using AphidLib.Helpers;
+﻿using AphidLib.Extensions;
+using AphidLib.Helpers;
 using Hjson;
 using System.Diagnostics;
 using Terraria;
@@ -25,17 +26,17 @@ public sealed class TemplateNPC(Prefab prefab) : ModNPC
     {
         if (!AphidLib.IsLoading)
         {
-            JsonArray? list = prefab.ComponentData;
-            if (list is null || list.Count <= 0)
+            if (prefab.Tags is null || prefab.Tags.Length == 0)
+                goto ComponentInstancing;
+
+        ComponentInstancing:
+            JsonArray? arr = prefab.ComponentData;
+            if (arr is null || arr.Count <= 0)
                 return;
 
-            foreach (var value in list)
-            {
-                var result = value.Qo();
-                //TryAdd.
-
-                //Implement tag support.
-            }
+            foreach (var val in arr)
+                if (!NPC.TryAdd(val.Qo()))
+                    continue;
         }
 
         base.SetDefaults();
