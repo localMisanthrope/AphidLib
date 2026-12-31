@@ -8,9 +8,6 @@ using Terraria.ModLoader;
 
 namespace AphidLib.Core;
 
-//To-Do:
-//- Add variant support for vanilla items (?).
-
 /// <summary>
 /// The <see cref="Prefab"/> struct.
 /// <br/>
@@ -28,15 +25,17 @@ public readonly struct Prefab
 
     /// <summary>
     /// Identifying labels that allow this entity to be searchable in a group of shared tags.
+    /// <br/> Will be null if the array does not exist on the prefab.
     /// </summary>
     public readonly string[]? Tags;
 
     /// <summary>
     /// All components that this entity consists of.
+    /// <br/> Will be null if the object does not exist on the prefab.
     /// </summary>
-    public readonly JsonArray? ComponentData;
+    public readonly JsonObject? ComponentData;
 
-    internal Prefab(string name, JsonObject properties, string[]? tags = null, JsonArray? componentData = null)
+    internal Prefab(string name, JsonObject properties, string[]? tags = null, JsonObject? componentData = null)
     {
         Name = name;
         Properties = properties;
@@ -49,7 +48,7 @@ public readonly struct Prefab
         Name = data.Qstr(nameof(Name));
         Properties = data.Qo(nameof(Properties));
         Tags = [.. data.Qa(nameof(Tags)).Select(x => x.Qstr())];
-        ComponentData = data.Qa(nameof(ComponentData)) ?? null;
+        ComponentData = data.Qo(nameof(ComponentData));
     }
 }
 
@@ -81,7 +80,7 @@ public sealed class PrefabManager
             {
                 case JsonType.Object:
                     var obj = new Prefab(val.Qo());
-                    string? type = obj.Properties.Qstr("Type") ?? null;
+                    string? type = obj.Properties.Qstr("Type");
                     if (type is null)
                     {
                         AphidLib.Instance?.Logger.Warn("Prefab type is missing.");
@@ -147,7 +146,7 @@ public sealed class PrefabManager
         foreach (var item in data)
         {
             var val = new Prefab(item.Qo());
-            string? type = val.Properties.Qstr("Type") ?? null;
+            string? type = val.Properties.Qstr("Type");
             if (type is null)
             {
                 AphidLib.Instance?.Logger.Warn("Prefab Type property not found.");

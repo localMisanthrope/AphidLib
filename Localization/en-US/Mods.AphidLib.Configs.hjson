@@ -3,6 +3,6 @@ AphidConfig: {
 
 	DebugDisplays: {
 		Label: Debug Displays
-		Tooltip: ""
+		Tooltip: When enabled, shows any relevant debug information; primarily useful for developers.
 	}
 }

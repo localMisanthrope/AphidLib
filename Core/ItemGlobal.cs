@@ -1,7 +1,11 @@
-﻿using AphidLib.Utils;
+﻿using AphidLib.Extensions;
+using AphidLib.Utils;
 using Hjson;
-using Microsoft.Xna.Framework;
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using Terraria;
+using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
@@ -10,9 +14,13 @@ namespace AphidLib.Core;
 public abstract class ItemGlobal<T> : GlobalItem, IGlobalType, ILocalizedModType
     where T : struct
 {
-    public virtual string LocalizationCategory => Name;
+    public string LocalizationCategory => "ItemGlobals";
 
     private T _data;
+    /// <summary>
+    /// The data component stored on this Global.
+    /// <br/> To modify the data, use <see cref="Modify(RefAction{T}?)"/> (preferred) or <see cref="Set(T)"/>.
+    /// </summary>
     public T Data => _data;
 
     public string TypeName => typeof(T).Name;
@@ -75,4 +83,61 @@ public abstract class ItemGlobal<T> : GlobalItem, IGlobalType, ILocalizedModType
         Enabled = tag.GetBool(nameof(Enabled));
         _data = tag.Get<T>(nameof(_data));
     }
+}
+
+internal sealed class ItemTagContainer : GlobalItem
+{
+    public override bool InstancePerEntity { get; } = true;
+
+    internal List<string> container = [];
+
+    public void Add(Item item, string tag)
+    {
+        var instance = item.GetTag(tag);
+        container.Add(tag);
+        instance?.tagSet[item.type] = true;
+        instance?.OnAssign(item);
+    }
+
+    public void Remove(Item item, string tag)
+    {
+        var instance = item.GetTag(tag);
+        container.Remove(tag);
+        instance?.OnRemove(item);
+        instance?.tagSet[item.type] = false;
+    }
+
+    public override void SaveData(Item item, TagCompound tag)
+        => tag[nameof(container)] = container.ToArray();
+
+    public override void LoadData(Item item, TagCompound tag)
+    {
+        container = [.. tag.Get<string[]>(nameof(container))];
+        foreach (var name in container)
+            Add(item, name);
+    }
+
+    public override void Unload()
+        => container = null;
+}
+
+public abstract class ItemTag : GlobalItem, ILocalizedModType
+{
+    public string LocalizationCategory => "ItemTags";
+
+    public sealed override bool InstancePerEntity { get; } = false;
+
+    internal bool[] tagSet = [];
+
+    public virtual string TagName => Name;
+
+    public virtual void OnAssign(Item item) { }
+
+    public virtual void OnRemove(Item item) { }
+
+    public override void SetStaticDefaults()
+        => tagSet = ItemID.Sets.Factory.CreateBoolSet();
+
+    public override void Unload()
+        => tagSet = null;
 }

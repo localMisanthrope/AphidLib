@@ -8,7 +8,7 @@ Aphid is designed to implement more data-oriented practices, allowing for a grea
 Aphid implements an Entity-Component-Framework (ECF) architecture. 
 Entities use components to store and handle data, while respective "globals" handle the logic processing on said data, instanced once per entity.
 
-Aphid currently supports the primary forms of in-game content (Items, NPCs, Projectiles, etc.), as well as providing resources for creating custom entity types.
+Aphid currently supports the primary forms of in-game content (Items, NPCs, Projectiles, etc.), as well as providing extensibility for creating custom entity types.
 
 [b]Content Stability Disclosure[/b]
 Aphid is designed to be compatibility safe; mods that utilize it are expected to be compatible alongside mods that don't.

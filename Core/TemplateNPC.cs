@@ -26,16 +26,21 @@ public sealed class TemplateNPC(Prefab prefab) : ModNPC
     {
         if (!AphidLib.IsLoading)
         {
-            if (prefab.Tags is null || prefab.Tags.Length == 0)
+            var tags = prefab.Tags;
+            if (tags is null || tags.Length == 0)
                 goto ComponentInstancing;
 
+            foreach (var tag in tags)
+                if (!NPC.TryAssignTag(tag))
+                    continue;
+
         ComponentInstancing:
-            JsonArray? arr = prefab.ComponentData;
+            JsonObject? arr = prefab.ComponentData;
             if (arr is null || arr.Count <= 0)
                 return;
 
             foreach (var val in arr)
-                if (!NPC.TryAdd(val.Qo()))
+                if (!NPC.TryAdd(val.Key, val.Value.Qo()))
                     continue;
         }
 

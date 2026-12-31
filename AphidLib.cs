@@ -17,6 +17,10 @@ public class AphidLib : Mod
     public static AphidLib? Instance => _instance ?? throw new NullReferenceException("Aphid instance has not yet been set.");
 
     private static bool _isLoading;
+    /// <summary>
+    /// Whether or not Aphid is currently loading.
+    /// <br/> Content instances should not be accessed unless this is false.
+    /// </summary>
     public static bool IsLoading => _isLoading;
 
     public AphidLib() 

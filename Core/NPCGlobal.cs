@@ -1,6 +1,9 @@
-﻿using AphidLib.Utils;
+﻿using AphidLib.Extensions;
+using AphidLib.Utils;
 using Hjson;
+using System.Collections.Generic;
 using Terraria;
+using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
 
@@ -9,7 +12,7 @@ namespace AphidLib.Core;
 public abstract class NPCGlobal<T> : GlobalNPC, IGlobalType
     where T : struct
 {
-    public virtual string LocalizationCategory => Name;
+    public string LocalizationCategory => Name;
 
     private T _data;
     public T Data => _data;
@@ -74,4 +77,59 @@ public abstract class NPCGlobal<T> : GlobalNPC, IGlobalType
         _data = tag.Get<T>(nameof(_data));
         Enabled = tag.GetBool(nameof(Enabled));
     }
+}
+
+public sealed class NPCTagContainer : GlobalNPC
+{
+    internal List<string> container = [];
+
+    public void Add(NPC npc, string tag)
+    {
+        var instance = npc.GetTag(tag);
+        container.Add(tag);
+        instance?.tagSet[npc.type] = true;
+        instance?.OnAssign(npc);
+    }
+
+    public void Remove(NPC npc, string tag)
+    {
+        var instance = npc.GetTag(tag);
+        instance?.OnRemove(npc);
+        instance?.tagSet[npc.type] = true;
+        container.Remove(tag);
+    }
+
+    public override void SaveData(NPC npc, TagCompound tag)
+         => tag[nameof(container)] = container.ToArray();
+
+    public override void LoadData(NPC npc, TagCompound tag)
+    {
+        container = [.. tag.Get<string[]>(nameof(container))];
+        foreach (var name in container)
+            Add(npc, name);
+    }
+
+    public override void Unload()
+        => container = null;
+}
+
+public abstract class NPCTag : GlobalNPC, ILocalizedModType
+{
+    public string LocalizationCategory => "NPCTags";
+
+    internal bool[] tagSet = [];
+
+    public virtual string TagName => Name;
+
+    public sealed override bool InstancePerEntity { get; } = false;
+
+    public virtual void OnAssign(NPC npc) { }
+
+    public virtual void OnRemove(NPC npc) { }
+
+    public override void SetStaticDefaults()
+        => tagSet = NPCID.Sets.Factory.CreateBoolSet();
+
+    public override void Unload()
+        => tagSet = null;
 }
